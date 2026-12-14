@@ -214,6 +214,15 @@ dialog::backdrop{background:rgba(242,240,243,.8);backdrop-filter:blur(14px);-web
 .strip .sp{position:absolute;left:6px;bottom:6px;border-left:7px solid #fff;border-top:4.5px solid transparent;border-bottom:4.5px solid transparent;filter:drop-shadow(0 0 2px rgba(0,0,0,.6))}
 .detail figure img{display:block;max-width:100%;max-height:72vh;width:auto;height:auto}
 .detail figure video{display:block;width:100%;max-width:100%;max-height:72vh;aspect-ratio:var(--ar,16/9);background:transparent}
+/* YouTube の動画：nagi-zzz.com ではこの中で再生、Claude のサイトでは表紙の上に YouTube へのリンク */
+.yt.embed{width:100%;max-width:calc(72vh*16/9);aspect-ratio:16/9}
+.yt.embed iframe{display:block;width:100%;height:100%;border:0;background:#000}
+.yt:not(.embed){position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.ytgo{pointer-events:auto;display:inline-flex;align-items:center;gap:10px;font-family:var(--f-sans);font-size:12px;letter-spacing:.18em;color:var(--ink);background:var(--chip);padding:10px 16px 10px 12px;text-decoration:none}
+.ytgo .play{position:relative;left:auto;bottom:auto;width:26px;height:26px}
+.ytgo .play::after{left:10px;top:7px}
+.ytlink{align-self:flex-start;font-family:var(--f-sans);font-weight:300;font-size:12px;letter-spacing:.2em;color:var(--ink);text-decoration:none;border-bottom:1px solid var(--rule);padding-bottom:2px}
+.ytlink:hover{color:var(--soft)}
 /* 重い動画を読み込んでいるあいだの表示 */
 .vload{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
 .vload span{font-family:var(--f-sans);font-size:12px;letter-spacing:.18em;color:var(--ink);background:var(--chip);padding:8px 14px;font-variant-numeric:tabular-nums}
@@ -266,6 +275,8 @@ dialog::backdrop{background:rgba(242,240,243,.8);backdrop-filter:blur(14px);-web
 .ed-fields input[type=text],.ed-fields textarea{font:inherit;font-size:14px;letter-spacing:.02em;color:var(--ink);background:var(--field);border:1px solid var(--rule);padding:8px 10px;width:100%;min-width:0}
 .ed-fields textarea{min-height:72px;resize:vertical}
 .ed-checks{display:flex;gap:18px;flex-wrap:wrap;font-size:12px;color:var(--soft)}
+.ed-hint{font-size:11px;letter-spacing:.04em;color:var(--soft);margin-top:-4px}.ed-hint.bad{color:var(--danger)}.ed-hint:empty{display:none}
+.ed-badge.ed-yt{bottom:auto;top:6px}
 .ed-checks label{flex-direction:row;align-items:center;gap:6px;letter-spacing:.04em}
 .ed-acts{display:flex;gap:8px;flex-wrap:wrap}
 .ed-row button{padding:6px 12px;font-size:11px;border-color:var(--rule)}
@@ -278,6 +289,7 @@ dialog::backdrop{background:rgba(242,240,243,.8);backdrop-filter:blur(14px);-web
   .about,.contact{grid-template-columns:1fr;gap:16px}
   .detail{grid-template-columns:1fr}
   .detail figure img,.detail figure video{max-height:52vh}
+  .yt.embed{max-width:calc(52vh*16/9)}
 }
 @media (prefers-reduced-motion:reduce){.air,.g,.grain,.orb,.orb::before{animation:none}html{scroll-behavior:auto}.piece,.piece img,.piece video,.cap,.piece:hover .cap,.piece.on .cap,.aitem img,.aitem video{transition:none}}
 </style>
@@ -340,11 +352,12 @@ dialog::backdrop{background:rgba(242,240,243,.8);backdrop-filter:blur(14px);-web
 
 <dialog id="view" aria-labelledby="vTitle">
   <div class="detail">
-    <div class="stage"><figure><img id="vImg" alt=""><video id="vVid" controls playsinline loop preload="metadata" hidden></video><div class="vload" id="vLoad" hidden><span id="vLoadT" aria-live="polite"></span></div></figure><div class="strip" id="vStrip" hidden></div></div>
+    <div class="stage"><figure><img id="vImg" alt=""><video id="vVid" controls playsinline loop preload="metadata" hidden></video><div class="yt" id="vYt" hidden></div><div class="vload" id="vLoad" hidden><span id="vLoadT" aria-live="polite"></span></div></figure><div class="strip" id="vStrip" hidden></div></div>
     <div class="info">
       <h2 id="vTitle"></h2>
       <div class="medium" id="vMedium"></div>
       <p id="vText"></p>
+      <a class="ytlink" id="vYtLink" href="https://www.youtube.com/" target="_blank" rel="noopener" hidden>YouTube で見る</a>
       <div class="nav-row">
         <button type="button" id="vPrev">← Prev</button>
         <button type="button" id="vClose">Close</button>
@@ -355,11 +368,16 @@ dialog::backdrop{background:rgba(242,240,243,.8);backdrop-filter:blur(14px);-web
 </dialog>
 
 <script>
-const WORKS=[{"img":"media/d38b442a61dd358496a3d6af523c4e48.jpg","t":"CIRCLE_study_1127","ja":false,"m":"movie","d":"","pal":["#fbfbfb","#010101","#000000","#000000","#000000"],"wide":true,"alt":"","video":"media/eff7b5e53475b6e602c1f78d5efe49a8.mp4","vasset":"eff7b5e53475b6e602c1f78d5efe49a8","asset":"d38b442a61dd358496a3d6af523c4e48","ar":1.7778},{"img":"media/4c229340742f308ae7e3b07d3f6c9d82.jpg","t":"CIRCLE_study_1109","ja":false,"m":"movie","d":"","pal":["#ffffff","#ffffff","#000000","#000000","#000000"],"wide":true,"alt":"","video":"media/17a0cc5947d774219cf462c3a9145e1f.mp4","vasset":"17a0cc5947d774219cf462c3a9145e1f","asset":"4c229340742f308ae7e3b07d3f6c9d82","ar":1.7778},{"img":"media/d9d2d17ff08c7d761e339b479e73f467.jpg","t":"CIRCLE_study_1108","ja":false,"m":"movie","d":"","pal":["#afafaf","#000000","#000000","#000000","#000000"],"wide":true,"alt":"","video":"media/1c9443158575a4f5137dffc29d0c86e4.mp4","vasset":"1c9443158575a4f5137dffc29d0c86e4","asset":"d9d2d17ff08c7d761e339b479e73f467","ar":1.7778},{"img":"media/279d5c1cd327b8e6760dc482c02e5491.jpg","t":"CIRCLE_study_1106","ja":false,"m":"movie","d":"","pal":["#97a28f","#010101","#000000","#000000","#000000"],"wide":true,"alt":"","video":"media/e385ee370bb13e887c593cb38147692e.mp4","vasset":"e385ee370bb13e887c593cb38147692e","asset":"279d5c1cd327b8e6760dc482c02e5491","ar":1.7778},{"img":"media/92df95b8e12055366c437101bc50423a.jpg","t":"CIRCLE_study_1102","ja":false,"m":"movie","d":"","pal":["#666666","#0b0b0b","#020202","#000000","#000000"],"wide":true,"alt":"","video":"media/2ce070702fddd793ccc4a90da91fa995.mp4","vasset":"2ce070702fddd793ccc4a90da91fa995","asset":"92df95b8e12055366c437101bc50423a","ar":1.7778},{"img":"media/56ad25efd501c29048ace55df472e82f.jpg","t":"CIRCLE_study_1101","ja":false,"m":"movie","d":"","pal":["#ffffff","#000000","#000000","#000000","#000000"],"wide":true,"alt":"","video":"media/979f5d342b7c4aeb1ddd78416f0fba70.mp4","vasset":"979f5d342b7c4aeb1ddd78416f0fba70","asset":"56ad25efd501c29048ace55df472e82f","ar":1.7778},{"img":"media/7bd7270ea472f62b9bf048f74981dab8.jpg","asset":"7bd7270ea472f62b9bf048f74981dab8","t":"who's who","ja":false,"m":"水性ペン,油性ペン,鉛筆","d":"420mm×297mm\n\n”あの人”と話している時に、親しくなるほど”あの人”の印象が複雑になりその輪郭が掴めなくなってくることをテーマとした作品。\n\n物理的な距離が開くほど具象性が強くなり、近づくほど白と黒の地と図の関係に見え、人としての輪郭が弱まっていく感覚を目的に作成した。","pal":["#fbf3f3","#dcb899","#9e7149","#6d4627","#242321"],"wide":false,"alt":""},{"img":"media/c60bc3e427743082c27968c3feaff016.jpg","asset":"c60bc3e427743082c27968c3feaff016","t":"すきなままに！","ja":false,"m":"水性アクリルガッシュ","d":"455mm×380mm\n\n色と色のつながりを関係づけた時に空間が現れるのではないかという着想から作成した。\n物理的に混ざり合う顔料と視覚的に刺激するグラデーションの感覚から新しい感覚を追求することを目的とした。","pal":["#ded9bd","#b48981","#996a3e","#5d6a3b","#312e54"],"wide":false,"alt":""},{"img":"media/f02754fd775c648e329a2f248379b367.jpg","t":"fragile","ja":false,"m":"music,artworks","d":"日々の感傷から6つの音源を作成した。\n\n記憶の脆さをテーマに音というメディアに残した。\nまた、そのあやふやさを表現するために全10種類の異なるデザインジャケットを作成した。","pal":["#233a51","#1c294b","#152745","#152135","#14181f"],"wide":false,"alt":"","video":"media/fc8b73d9d131fc2467e8defe7debabbe.mp4","vasset":"fc8b73d9d131fc2467e8defe7debabbe","asset":"f02754fd775c648e329a2f248379b367","ar":0.7099,"more":[{"img":"media/4e13fb7ae70466a820947688eb925ed2.jpg","asset":"4e13fb7ae70466a820947688eb925ed2","pal":["#81705c","#203841","#1e353d","#102b4e","#1a161c"],"wide":true},{"img":"media/3f8c01c813d7facf25cc8ce5734ee830.jpg","asset":"3f8c01c813d7facf25cc8ce5734ee830","pal":["#7c7b8e","#2c415b","#172a39","#00193c","#000a14"],"wide":false}]},{"img":"media/24273d3e5a0c56290fb47cd4b456c3cf.jpg","asset":"24273d3e5a0c56290fb47cd4b456c3cf","t":"焙煎-baisen-","ja":false,"m":"コーヒー豆","d":"「コーヒー」をモチーフとし、その一連のプロセスの中でも「焙煎」という行為に着目してリサーチを行った。\n\n日常生活の中で見過ごされがちな現象に目を向け、焙煎がもつ美しさを丁寧に伝えることをテーマとして制作した。\n\n焙煎が進むにつれて、コーヒー豆は「形」「色味」「香り」が変化していく。本作品では、それらの複雑な変化をそれぞれの要素に分解し、\n・実物の展示と解説\n・1粒のコーヒー豆で起こる変化を表現したアニメーション\n・焙煎による色味の変化を示す展示\nの3つのプロセスを通して表現した。\n\n焙煎全体の変化と、1粒の中で起こる小さな変化の両方を体感的に理解することで、「焙煎」がもつ魅力をより深く感じられる展示を目指した。","pal":["#eedbc7","#7e8d94","#6b5f57","#46311c","#140f0c"],"wide":false,"alt":""},{"img":"media/4b6b7901ca85bb9a85b156e81bf67328.jpg","asset":"4b6b7901ca85bb9a85b156e81bf67328","t":"ヌード画","ja":false,"m":"木炭,鉛筆","d":"1450mm × 1000mm","pal":["#fbfbfb","#9c9c9c","#8a8a8a","#5f5f5f","#1d1d1d"],"wide":true,"alt":""},{"img":"media/6cdf2a37c30f12051abd83635b339a55.jpg","asset":"6cdf2a37c30f12051abd83635b339a55","t":"身体の溜まり","ja":false,"m":"墨,ロール紙,スチレンボード,水性ペン等","d":"人が視覚的に変化を感じる時、そこには自分の中での予測の｢流れ｣があると思う。\nその予測は今まで一人一人の概念や経験に起因し、それらが多様な関わり方をすることで｢変化｣としての印象を持ち始めると考えた。\n\nそこで身体を動かす(あるいは動かさない)状況に限定してリサーチを深めた。\n\nレイヤー、線、時間、墨などの方法で運動を記述し、それぞれの記述方法から見えてくる面白さや違いを組み合わせる。\nそこから新たに更に｢変化｣としての色幅が広がるのではないかと考え制作した。","pal":["#e6dfdc","#c8c1bc","#b8afa9","#7f766e","#252120"],"wide":false,"alt":"","more":[{"img":"media/d7ea6a9d7ef77bb442e638679fa64484.jpg","asset":"d7ea6a9d7ef77bb442e638679fa64484","pal":["#ffffff","#efe7e1","#dbd2cc","#c7c0ba","#5d554f"],"wide":true},{"img":"media/4c64fc208c8c4c14a3552e9a14aef02e.jpg","asset":"4c64fc208c8c4c14a3552e9a14aef02e","pal":["#e4dad3","#cec3bc","#beb4ae","#9a8f89","#141210"],"wide":false},{"img":"media/9f46ff664edab938f69c39121af1bc5c.jpg","asset":"9f46ff664edab938f69c39121af1bc5c","pal":["#ffffff","#e4dbd6","#d7cdc3","#ccc2bd","#797168"],"wide":true}]},{"img":"media/bd1a110fbbdd8ff83e353e9ca56f2329.jpg","asset":"bd1a110fbbdd8ff83e353e9ca56f2329","t":"Connect(ing) Pain","ja":false,"m":"インスタレーション","d":"自分達が物心つく頃にはネットワークやアクセスが世界規模で整備されていた。\n今、世界中の人々は否が応でも｢繋がり｣を求められ、求める。\n\nその繋がりは人々に安心感やユーモアを与える。\nしかし、繋がることで息が詰まるほど残酷なものも自分の一部になっていく。\n\n繋がりは自分の体を蝕み、煌めきを放っていく。","pal":["#cfcfcf","#414141","#1c1c1c","#0c0c0c","#040404"],"wide":false,"alt":"","more":[{"img":"media/88f21704ae753950d5a8475b01b69011.jpg","asset":"88f21704ae753950d5a8475b01b69011","pal":["#f5f5f5","#b7b7b7","#717171","#272727","#050505"],"wide":true},{"img":"media/ac7b3851a461be5de79b6f52df4281db.jpg","asset":"ac7b3851a461be5de79b6f52df4281db","pal":["#f1f2ef","#303133","#1e201f","#0f1010","#060606"],"wide":false}]}];
+const WORKS=[{"t":"CIRCLE","ja":false,"m":"movie","d":"円の持つ対極的な印象を捉え、要素を円のみに絞り生み出される印象や美しさを表現した。","alt":"","more":[{"img":"media/1f87f8796277d38a3722c0ca24861933.jpg","asset":"1f87f8796277d38a3722c0ca24861933","pal":["#c0bec0","#0b0b0b","#0b0b0b","#000000","#000000"],"wide":true}],"yt":"Eg0rZRJOfCs","img":"media/0e14f0df65837f8059207fdb1af7fd4a.jpg","asset":"0e14f0df65837f8059207fdb1af7fd4a","pal":["#d5d3d6","#020202","#010101","#000000","#000000"],"wide":true,"video":"media/25d8d552b1821aac97408e4488148dc3.mp4","vasset":"25d8d552b1821aac97408e4488148dc3","ar":1.7778},{"img":"media/d38b442a61dd358496a3d6af523c4e48.jpg","t":"CIRCLE_study_1127","ja":false,"m":"movie","d":"","pal":["#fbfbfb","#010101","#000000","#000000","#000000"],"wide":true,"alt":"","video":"media/eff7b5e53475b6e602c1f78d5efe49a8.mp4","vasset":"eff7b5e53475b6e602c1f78d5efe49a8","asset":"d38b442a61dd358496a3d6af523c4e48","ar":1.7778},{"img":"media/4c229340742f308ae7e3b07d3f6c9d82.jpg","t":"CIRCLE_study_1109","ja":false,"m":"movie","d":"","pal":["#ffffff","#ffffff","#000000","#000000","#000000"],"wide":true,"alt":"","video":"media/17a0cc5947d774219cf462c3a9145e1f.mp4","vasset":"17a0cc5947d774219cf462c3a9145e1f","asset":"4c229340742f308ae7e3b07d3f6c9d82","ar":1.7778},{"img":"media/d9d2d17ff08c7d761e339b479e73f467.jpg","t":"CIRCLE_study_1108","ja":false,"m":"movie","d":"","pal":["#afafaf","#000000","#000000","#000000","#000000"],"wide":true,"alt":"","video":"media/1c9443158575a4f5137dffc29d0c86e4.mp4","vasset":"1c9443158575a4f5137dffc29d0c86e4","asset":"d9d2d17ff08c7d761e339b479e73f467","ar":1.7778},{"img":"media/279d5c1cd327b8e6760dc482c02e5491.jpg","t":"CIRCLE_study_1106","ja":false,"m":"movie","d":"","pal":["#97a28f","#010101","#000000","#000000","#000000"],"wide":true,"alt":"","video":"media/e385ee370bb13e887c593cb38147692e.mp4","vasset":"e385ee370bb13e887c593cb38147692e","asset":"279d5c1cd327b8e6760dc482c02e5491","ar":1.7778},{"img":"media/92df95b8e12055366c437101bc50423a.jpg","t":"CIRCLE_study_1102","ja":false,"m":"movie","d":"","pal":["#666666","#0b0b0b","#020202","#000000","#000000"],"wide":true,"alt":"","video":"media/2ce070702fddd793ccc4a90da91fa995.mp4","vasset":"2ce070702fddd793ccc4a90da91fa995","asset":"92df95b8e12055366c437101bc50423a","ar":1.7778},{"img":"media/56ad25efd501c29048ace55df472e82f.jpg","t":"CIRCLE_study_1101","ja":false,"m":"movie","d":"","pal":["#ffffff","#000000","#000000","#000000","#000000"],"wide":true,"alt":"","video":"media/979f5d342b7c4aeb1ddd78416f0fba70.mp4","vasset":"979f5d342b7c4aeb1ddd78416f0fba70","asset":"56ad25efd501c29048ace55df472e82f","ar":1.7778},{"img":"media/7bd7270ea472f62b9bf048f74981dab8.jpg","asset":"7bd7270ea472f62b9bf048f74981dab8","t":"who's who","ja":false,"m":"水性ペン,油性ペン,鉛筆","d":"420mm×297mm\n\n”あの人”と話している時に、親しくなるほど”あの人”の印象が複雑になりその輪郭が掴めなくなってくることをテーマとした作品。\n\n物理的な距離が開くほど具象性が強くなり、近づくほど白と黒の地と図の関係に見え、人としての輪郭が弱まっていく感覚を目的に作成した。","pal":["#fbf3f3","#dcb899","#9e7149","#6d4627","#242321"],"wide":false,"alt":""},{"img":"media/c60bc3e427743082c27968c3feaff016.jpg","asset":"c60bc3e427743082c27968c3feaff016","t":"すきなままに！","ja":false,"m":"水性アクリルガッシュ","d":"455mm×380mm\n\n色と色のつながりを関係づけた時に空間が現れるのではないかという着想から作成した。\n物理的に混ざり合う顔料と視覚的に刺激するグラデーションの感覚から新しい感覚を追求することを目的とした。","pal":["#ded9bd","#b48981","#996a3e","#5d6a3b","#312e54"],"wide":false,"alt":""},{"img":"media/f02754fd775c648e329a2f248379b367.jpg","t":"fragile","ja":false,"m":"music,artworks","d":"日々の感傷から6つの音源を作成した。\n\n記憶の脆さをテーマに音というメディアに残した。\nまた、そのあやふやさを表現するために全10種類の異なるデザインジャケットを作成した。","pal":["#233a51","#1c294b","#152745","#152135","#14181f"],"wide":false,"alt":"","video":"media/fc8b73d9d131fc2467e8defe7debabbe.mp4","vasset":"fc8b73d9d131fc2467e8defe7debabbe","asset":"f02754fd775c648e329a2f248379b367","ar":0.7099,"more":[{"img":"media/4e13fb7ae70466a820947688eb925ed2.jpg","asset":"4e13fb7ae70466a820947688eb925ed2","pal":["#81705c","#203841","#1e353d","#102b4e","#1a161c"],"wide":true},{"img":"media/3f8c01c813d7facf25cc8ce5734ee830.jpg","asset":"3f8c01c813d7facf25cc8ce5734ee830","pal":["#7c7b8e","#2c415b","#172a39","#00193c","#000a14"],"wide":false}]},{"img":"media/24273d3e5a0c56290fb47cd4b456c3cf.jpg","asset":"24273d3e5a0c56290fb47cd4b456c3cf","t":"焙煎-baisen-","ja":false,"m":"コーヒー豆","d":"「コーヒー」をモチーフとし、その一連のプロセスの中でも「焙煎」という行為に着目してリサーチを行った。\n\n日常生活の中で見過ごされがちな現象に目を向け、焙煎がもつ美しさを丁寧に伝えることをテーマとして制作した。\n\n焙煎が進むにつれて、コーヒー豆は「形」「色味」「香り」が変化していく。本作品では、それらの複雑な変化をそれぞれの要素に分解し、\n・実物の展示と解説\n・1粒のコーヒー豆で起こる変化を表現したアニメーション\n・焙煎による色味の変化を示す展示\nの3つのプロセスを通して表現した。\n\n焙煎全体の変化と、1粒の中で起こる小さな変化の両方を体感的に理解することで、「焙煎」がもつ魅力をより深く感じられる展示を目指した。","pal":["#eedbc7","#7e8d94","#6b5f57","#46311c","#140f0c"],"wide":false,"alt":""},{"img":"media/4b6b7901ca85bb9a85b156e81bf67328.jpg","asset":"4b6b7901ca85bb9a85b156e81bf67328","t":"ヌード画","ja":false,"m":"木炭,鉛筆","d":"1450mm × 1000mm","pal":["#fbfbfb","#9c9c9c","#8a8a8a","#5f5f5f","#1d1d1d"],"wide":true,"alt":""},{"img":"media/6cdf2a37c30f12051abd83635b339a55.jpg","asset":"6cdf2a37c30f12051abd83635b339a55","t":"身体の溜まり","ja":false,"m":"墨,ロール紙,スチレンボード,水性ペン等","d":"人が視覚的に変化を感じる時、そこには自分の中での予測の｢流れ｣があると思う。\nその予測は今まで一人一人の概念や経験に起因し、それらが多様な関わり方をすることで｢変化｣としての印象を持ち始めると考えた。\n\nそこで身体を動かす(あるいは動かさない)状況に限定してリサーチを深めた。\n\nレイヤー、線、時間、墨などの方法で運動を記述し、それぞれの記述方法から見えてくる面白さや違いを組み合わせる。\nそこから新たに更に｢変化｣としての色幅が広がるのではないかと考え制作した。","pal":["#e6dfdc","#c8c1bc","#b8afa9","#7f766e","#252120"],"wide":false,"alt":"","more":[{"img":"media/d7ea6a9d7ef77bb442e638679fa64484.jpg","asset":"d7ea6a9d7ef77bb442e638679fa64484","pal":["#ffffff","#efe7e1","#dbd2cc","#c7c0ba","#5d554f"],"wide":true},{"img":"media/4c64fc208c8c4c14a3552e9a14aef02e.jpg","asset":"4c64fc208c8c4c14a3552e9a14aef02e","pal":["#e4dad3","#cec3bc","#beb4ae","#9a8f89","#141210"],"wide":false},{"img":"media/9f46ff664edab938f69c39121af1bc5c.jpg","asset":"9f46ff664edab938f69c39121af1bc5c","pal":["#ffffff","#e4dbd6","#d7cdc3","#ccc2bd","#797168"],"wide":true}]},{"img":"media/bd1a110fbbdd8ff83e353e9ca56f2329.jpg","asset":"bd1a110fbbdd8ff83e353e9ca56f2329","t":"Connect(ing) Pain","ja":false,"m":"インスタレーション","d":"自分達が物心つく頃にはネットワークやアクセスが世界規模で整備されていた。\n今、世界中の人々は否が応でも｢繋がり｣を求められ、求める。\n\nその繋がりは人々に安心感やユーモアを与える。\nしかし、繋がることで息が詰まるほど残酷なものも自分の一部になっていく。\n\n繋がりは自分の体を蝕み、煌めきを放っていく。","pal":["#cfcfcf","#414141","#1c1c1c","#0c0c0c","#040404"],"wide":false,"alt":"","more":[{"img":"media/88f21704ae753950d5a8475b01b69011.jpg","asset":"88f21704ae753950d5a8475b01b69011","pal":["#f5f5f5","#b7b7b7","#717171","#272727","#050505"],"wide":true},{"img":"media/ac7b3851a461be5de79b6f52df4281db.jpg","asset":"ac7b3851a461be5de79b6f52df4281db","pal":["#f1f2ef","#303133","#1e201f","#0f1010","#060606"],"wide":false}]}];
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 const gallery=document.getElementById("gallery"),HOME_MAX=5;
 const quiet=matchMedia("(prefers-reduced-motion: reduce)");
 const isMov=w=>!!(w.video||(w.parts&&w.parts.length));
+// YouTube の動画（作品の yt に動画の ID）。nagi-zzz.com ではこのページの中で再生する。
+// Claude のサイトは外のサイトを埋め込めないので、YouTube へのリンクにする（書き出すときに true になる）
+const YT_EMBED=true;
+const ytOf=w=>/^[\w-]{11}$/.test(w&&w.yt||"")?w.yt:"";
+const ytWatch=id=>"https://www.youtube.com/watch?v="+id;
 // 動画にサムネイルがないときは、最初のコマを見せる
 const vsrc=w=>w.img?w.video:w.video+"#t=0.1";
 // トップや Archive で静かに流すもの：重い動画は短いプレビュー、それ以外は動画そのもの
@@ -398,7 +416,7 @@ function useVideo(v,url,o={}){
 const wake=v=>{if(!v.dataset.want)useVideo(v,v.dataset.src).catch(()=>{});else playSoft(v)};
 const loopTag=(w,pre)=>`<video data-src="${esc(ambSrc(w))}"${w.img?` poster="${esc(w.img)}"`:""} muted loop playsinline preload="${pre}" aria-hidden="true"${arStyle(w)}></video>`;
 const stillTag=w=>w.img?`<img src="${esc(w.img)}" alt="${esc(w.alt||w.t)}" loading="lazy">`:`<span class="mph"${arStyle(w)}>MOVIE</span>`;
-const playMark=w=>isMov(w)?'<span class="play" aria-hidden="true"></span>':"";
+const playMark=w=>(isMov(w)||ytOf(w))?'<span class="play" aria-hidden="true"></span>':"";
 // 表紙のほかにある写真・動画
 const extraOf=w=>(w.more||[]).filter(m=>m&&(m.img||isMov(m)));
 const cnt=w=>{const n=extraOf(w).length;return n?`<span class="cnt">+${n}</span>`:""};
@@ -466,7 +484,7 @@ function brighten(){
   lift.style.opacity=(p*p*(3-2*p)*.3).toFixed(3);
 }
 addEventListener("scroll",brighten,{passive:true});addEventListener("resize",brighten);addEventListener("hashchange",()=>requestAnimationFrame(brighten));brighten();
-const view=document.getElementById("view"),vVid=document.getElementById("vVid"),vLoad=document.getElementById("vLoad"),vLoadT=document.getElementById("vLoadT"),vStrip=document.getElementById("vStrip");let cur=0,curM=0;
+const view=document.getElementById("view"),vVid=document.getElementById("vVid"),vLoad=document.getElementById("vLoad"),vLoadT=document.getElementById("vLoadT"),vStrip=document.getElementById("vStrip"),vYt=document.getElementById("vYt"),vYtLink=document.getElementById("vYtLink");let cur=0,curM=0;
 // 重い動画は、分けて保存した部分を順に読み込み、つなぎ直してから再生する（各部分の先頭16バイトは目印なので外す）
 const PART_HDR=16;let loadCtl=null,heavy={key:"",url:""};
 async function loadHeavy(w,onp){
@@ -487,9 +505,21 @@ async function loadHeavy(w,onp){
   heavy={key,url:URL.createObjectURL(new Blob(out,{type:w.vtype||"video/mp4"}))};
   return heavy.url;
 }
-function stopDetail(){delete vVid.dataset.want;if(loadCtl){loadCtl.abort();loadCtl=null}vLoad.hidden=true;if(vVid.dataset.src){vVid.pause();vVid.removeAttribute("src");delete vVid.dataset.src;vVid.load()}}
+function stopDetail(){vYt.hidden=true;vYt.textContent="";delete vVid.dataset.want;if(loadCtl){loadCtl.abort();loadCtl=null}vLoad.hidden=true;if(vVid.dataset.src){vVid.pause();vVid.removeAttribute("src");delete vVid.dataset.src;vVid.load()}}
 // 一枚分（写真または動画）を大きく見せる。表紙も、ほかの写真・動画も同じ形
 function showMedia(w,m){
+  const yt=m===w?ytOf(w):"";
+  if(yt){
+    stopDetail();vVid.hidden=true;
+    if(YT_EMBED){
+      vImg.hidden=true;vImg.removeAttribute("src");
+      vYt.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${yt}?rel=0&amp;playsinline=1" title="${esc(w.t)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
+    }else{
+      if(w.img){vImg.hidden=false;vImg.src=w.img;vImg.alt=w.alt||w.t}else{vImg.hidden=true;vImg.removeAttribute("src")}
+      vYt.innerHTML=`<a class="ytgo" href="${ytWatch(yt)}" target="_blank" rel="noopener"><span class="play" aria-hidden="true"></span>YouTube で見る</a>`;
+    }
+    vYt.className=YT_EMBED?"yt embed":"yt";vYt.hidden=false;return;
+  }
   if(isMov(m)){
     const key=m.video||m.parts.join(",");
     vImg.hidden=true;vImg.removeAttribute("src");vVid.hidden=false;
@@ -522,7 +552,7 @@ function renderStrip(w){
   if(ms.length<2){vStrip.innerHTML="";return}
   vStrip.innerHTML=ms.map((m,k)=>{const amb=ambSrc(m);
     const t=m.img?`<img src="${esc(m.img)}" alt="">`:(amb?`<video src="${esc(amb)}" muted playsinline preload="metadata"></video>`:"");
-    return `<button type="button" data-k="${k}" aria-label="${esc(w.t)} ${k+1}/${ms.length}" aria-current="${k===curM}">${t}${isMov(m)?'<span class="sp" aria-hidden="true"></span>':""}</button>`}).join("");
+    return `<button type="button" data-k="${k}" aria-label="${esc(w.t)} ${k+1}/${ms.length}" aria-current="${k===curM}">${t}${(isMov(m)||(m===w&&ytOf(w)))?'<span class="sp" aria-hidden="true"></span>':""}</button>`}).join("");
   vStrip.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{
     curM=+b.dataset.k;showMedia(w,ms[curM]);
     vStrip.querySelectorAll("button").forEach(x=>x.setAttribute("aria-current",String(x===b)));
@@ -533,6 +563,7 @@ function show(i){
   showMedia(w,w);renderStrip(w);
   vTitle.textContent=w.t;vTitle.className=w.ja?"ja":"";
   vMedium.textContent=w.m;vText.textContent=w.d;
+  const yt=ytOf(w);vYtLink.hidden=!yt;if(yt)vYtLink.href=ytWatch(yt);
   if(!view.open)view.showModal();
 }
 view.addEventListener("close",stopDetail);
